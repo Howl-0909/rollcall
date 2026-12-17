@@ -352,6 +352,7 @@
   --layout-content-max: 1120px;
   --layout-reading-max: 760px;        /* 转写 / 纪要阅读列宽 */
   --layout-rail-w: 288px;             /* 会议详情右侧审核栏 */
+  --layout-drawer-w: 360px;           /* 窄窗（<1200px）会议详情右侧审核抽屉 */
   --layout-player-h: 72px;
   --layout-row-h: 64px;
   --layout-control-h-sm: 28px;
@@ -361,6 +362,12 @@
   --window-min-height: 700px;
   --window-default-width: 1280px;
   --window-default-height: 820px;
+
+  /* 桌面断点（CSS @media 不能使用 var()，媒体查询按数值书写，与此处保持一致；
+     JS 用 matchMedia('(min-width: 1200px)') 对应） */
+  --breakpoint-compact: 1024px;       /* 最小窗口；1024–1199 紧凑布局 */
+  --breakpoint-default: 1200px;       /* ≥1200 默认布局，显示 288px 右审核栏 */
+  --breakpoint-wide: 1440px;          /* ≥1440 内容居中，阅读列不拉伸 */
 }
 
 /* === 8. Z-index ========================================================== */

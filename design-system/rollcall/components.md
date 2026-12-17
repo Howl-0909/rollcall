@@ -45,6 +45,7 @@
 - 侧栏底部模型状态条（高 48px）：`CheckCircle` 绿 + “本地模型已就绪”；下载中显示 `ProgressBar` 细条 + 百分比；缺失为 `WarningCircle` 琥珀 + “下载模型”（点击进设置·模型管理）。状态切换时内容 180ms 交叉淡入，图标 `scale(.8→1)` 180ms back-out；就绪的勾做一次 280ms 描边绘制。
 - 侧栏顶部录音中状态条（仅录音进行时出现，位于导航上方）：红点呼吸（1600ms）+ `录音中 12:34`（tabular-nums）+ 点击回录音页；背景 `--color-primary-soft`，文字 `--color-primary-soft-foreground`。**出现时 `translateY(-8px)` + opacity 220ms enter（同时导航列表整体下移 180ms `layout` 让位）；结束时 160ms exit 收起**；暂停态红点改空心、呼吸停止、文字变“已暂停 12:34”（120ms 交叉淡入）。RM: 直接显示/收起，红点常亮。
 - 快捷键提示用 `--text-xs` + `--color-muted-foreground`，右侧对齐（如 `⌘F`）。
+- 语义与键盘：侧边栏 `<nav aria-label="主导航">`，当前项 `aria-current="page"`；Tab 顺序为侧边栏 → 顶栏 → 内容区；`Cmd/Ctrl+1…4` 切换一级页面（输入态不触发）。切页保留各页滚动位置、搜索词、筛选与选中项，返回时不重放列表入场错峰；会议详情按会议 id 记住当前 Tab；无效/已删除会议路由显示 EmptyState（规则见 `MASTER.md` §4.5）。
 
 ## 2. Button
 
@@ -93,6 +94,14 @@
 - **Radio / SegmentedControl**：用于互斥选择（导出格式 `.docx` / `.md` 为 Checkbox；倍速用 SegmentedControl 或 Select：`1× 1.25× 1.5× 2×`）。选中项 `--color-accent-soft` 底 + 蓝字；**SegmentedControl 选中滑块用 `layoutId` 平移 180ms emphasized**，底色 120ms。
 - **Switch**：用于即时生效开关（如“减少动效”）。28×16 轨道，圆点 12px（左 2px → 右 14px，位移 200ms back-out），轨道颜色 120ms；按下圆点 `scale(.9)` 80ms。RM: 即时切换。
 
+**校验与错误交互**（完整规则见 `MASTER.md` §8.4）：
+- 时机：blur 校验单字段；必填为空在提交时报告；字段首次出错后改为 input 实时复检，修复即清除错误文案、红框与 `aria-invalid`。
+- 提交按钮不因表单未通过而预禁用；提交中 loading + 禁用 + `aria-busy="true"`，并做防重复提交。
+- 提交失败：单字段错误聚焦该字段；≥2 项错误在表单顶部显示 `ErrorSummary`（`role="alert"`、`tabIndex={-1}`、可链接到字段的条目）并把焦点移到汇总，同时保留字段内联错误；点击汇总项定位并聚焦对应字段。汇总项与内联错误文案一致，重新提交时移除已修复项。
+- 错误文案 = 字段名 + 原因 + 修复方法/示例（如“请输入成员姓名。”“请输入以 https:// 开头的地址，例如 https://api.example.com/v1”），不显示原始错误码；错误行预留 18px 高，140ms 淡入上移，不抖动。
+- 保存/操作失败保留全部已填值，不 `reset()`；动作级失败用持久 `InlineAlert danger`，不用自动消失的 Toast。
+- 有未保存改动的弹窗/抽屉在 `Esc`、遮罩点击或取消时确认“放弃未保存的修改？”。
+
 ## 4. StatusBadge 与任务状态
 
 **StatusBadge**：高 20px，圆角 `--radius-full`（或 4px 小方标），左右内边距 8px，12px/500，1px 边框，图标 12–14px。
@@ -113,16 +122,16 @@
 ## 5. ProgressBar / InlineAlert / EmptyState / Skeleton
 
 - **ProgressBar**：高 6px（卡片内）/ 4px（侧栏状态条），轨道 `--color-background-sunken`，填充 `--color-accent`（下载/解析），圆角 full；**确定进度**填充用 `transform: scaleX()`，更新 320ms emphasized（高频更新合并到 ≥320ms 一次）；**不确定进度**为 40% 宽滑块 1400ms 往返（`rc-shimmer` 式位移），轨道静止；进行中的确定进度叠一层 1400ms 的低对比微光扫过（`rgba(255,255,255,.25)`，宽 40%），完成即停。必须同时有文字/百分比，`role="progressbar"` + `aria-valuenow/min/max`（不确定时省略 valuenow）。RM: 微光与滑块停止，显示静态条 + 百分比文字，数值变化 250ms 过渡或离散更新。
-- **InlineAlert**：底为对应 `-soft`，左 3px 边框用对应状态色，内边距 12×14px，圆角 8px；标题 14px/600 + 正文 13px；右侧可放操作（如“重试”“去设置”）。出现时 opacity + `translateY(-4px→0)` 180ms enter；错误内容就地更新 120ms 交叉淡入，不闪烁。
+- **InlineAlert**：底为对应 `-soft`，左 3px 边框用对应状态色，内边距 12×14px，圆角 8px；标题 14px/600 + 正文 13px；右侧可放操作（如“重试”“去设置”）。出现时 opacity + `translateY(-4px→0)` 180ms enter；错误内容就地更新 120ms 交叉淡入，不闪烁。`danger` 用于需要用户处理的动作/表单级错误：`role="alert"`，持久展示到修复或手动关闭（需要时可加手动关闭按钮），不自动消失。
 - **EmptyState**：居中，最大宽 420px；24px 图标（`--color-placeholder`）→ h2 18px → 说明 14px `--color-muted-foreground` → 主按钮 `accent`（或 `record` 若下一步是录音）；上下间距 8/8/16px。首次出现时图标 `scale(.9→1)` 200ms back-out、文案 180ms 淡入上移（延迟 40ms）。
 - **Skeleton**：仅用于首次加载列表（<300ms 不显示，避免闪烁）；色块 `--color-background-sunken`，圆角 6px；**微光扫过**（内部渐变条 `translateX(-100%→100%)` 1400ms linear 无限循环，不改变布局）；窗口隐藏时 `animation-play-state: paused`；reduced-motion 下为静态色块。加载完成用内容替换，不跳动（保留行高），替换时 140ms 淡入。
 
 ## 6. Dialog / ConfirmDialog / Popover / Toast
 
-- **Dialog**：遮罩 `--color-overlay`（淡入 200ms）；面板宽 440px（表单）/ 380px（确认）/ 560px（重新生成带附加要求、编辑文本）；`--color-surface-raised`，圆角 12px，`--shadow-lg`，内边距 24px；标题 h3 16/600 + 关闭图标按钮（右上）；底部操作右对齐，间距 8px。进入：opacity + `translateY(8px→0)` + `scale(.97→1)`，280ms spring-soft（JS 可用 gentle 260/28）；退出 160ms exit `translateY(4px)` + fade，遮罩 160ms fade。连续打开快速关闭时取消旧动画。焦点陷阱 + Esc 关闭 + 返回触发元素（焦点在打开后立即进入，不等动画）。RM: 仅 opacity 120ms。
+- **Dialog**：遮罩 `--color-overlay`（淡入 200ms）；面板宽 440px（表单）/ 380px（确认）/ 560px（重新生成带附加要求、编辑文本）；`--color-surface-raised`，圆角 12px，`--shadow-lg`，内边距 24px；标题 h3 16/600 + 关闭图标按钮（右上）；底部操作右对齐，间距 8px。进入：opacity + `translateY(8px→0)` + `scale(.97→1)`，280ms spring-soft（JS 可用 gentle 260/28）；退出 160ms exit `translateY(4px)` + fade，遮罩 160ms fade。连续打开快速关闭时取消旧动画。焦点陷阱 + Esc 关闭 + 返回触发元素（焦点在打开后立即进入，不等动画）。有未保存修改时，Esc/遮罩/关闭/取消先确认“放弃未保存的修改？”，无修改则直接关闭。RM: 仅 opacity 120ms。
 - **ConfirmDialog**：用于删除会议、放弃录音。标题写问句（“删除会议《…》？”），正文列后果，主按钮危险红且文案具体（“删除会议”/“放弃录音”），取消按钮在左、默认聚焦（`autoFocus`），不提供“记住选择”。危险按钮 hover 时不做红色发光；确认按钮按下 `scale(.97)`。
 - **Popover**：`--color-surface-raised`，圆角 8px，边框 1px `--color-border-strong`，`--shadow-md`，内边距 8px（菜单）/ 12–16px（内容）。`transform-origin` 指向触发元素（上下/左右自动）；进入 `opacity` + `scale(.94→1)` + `translateY(-4px→0)` 200ms back-out（JS 可用 snappy 420/32）；退出 120ms exit `scale(.98)` + fade。用于说话人指认面板、倍速菜单、更多菜单。点外部 / Esc 关闭，焦点归还。RM: 仅 opacity 120ms。
-- **Toast**：右下角或底部居中（录音页用底部居中，避开主按钮），宽 ≤ 360px，`--color-surface-raised` + `--shadow-md` + 圆角 8px，内边距 12×14px；左侧状态图标（成功绿勾 280ms 绘制 / 失败红圈 `scale(.8→1)` / 信息蓝）；**进入：`translateX(16px→0)` + opacity 220ms back-out；退出：`translateY(8px)` + fade 160ms；多条堆叠时已有 Toast 用 `layout` 180ms 让位；悬停暂停自动消失计时**；成功 3 秒自动消失，失败 6 秒或手动关闭；同屏最多 2 条堆叠间距 8px。`role="status"`（成功/信息）或 `role="alert"`（失败）。RM: 仅 opacity 120ms。
+- **Toast**：右下角或底部居中（录音页用底部居中，避开主按钮），宽 ≤ 360px，`--color-surface-raised` + `--shadow-md` + 圆角 8px，内边距 12×14px；左侧状态图标（成功绿勾 280ms 绘制 / 失败红圈 `scale(.8→1)` / 信息蓝）；**进入：`translateX(16px→0)` + opacity 220ms back-out；退出：`translateY(8px)` + fade 160ms；多条堆叠时已有 Toast 用 `layout` 180ms 让位；悬停暂停自动消失计时**；成功/信息 3 秒自动消失；失败不自动消失、仅手动关闭；表单与动作级错误优先就地 `InlineAlert`，不要只靠 Toast 汇报；同屏最多 2 条堆叠间距 8px。`role="status"`（成功/信息）或 `role="alert"`（失败）。RM: 仅 opacity 120ms。
 
 ## 7. Tabs（会议详情）
 

@@ -47,7 +47,7 @@
 - **测试连接**（secondary）：点击 loading“测试中…”（8 秒超时）；结果就近显示在按钮右侧/下方：
   - 成功：`CheckCircle` 绿 + “连接成功 · 1.2 秒 · 模型可用”。
   - 失败：`XCircle` 红 + 具体原因：“API Key 无效或余额不足（401）”“模型不存在（404）”“连接超时，请检查网络或 Base URL”。
-- **保存并使用**（accent）：校验必填 → 保存（API Key 写入 safeStorage）→ Toast“已保存并切换到 deepseek-chat”；失败就地 InlineAlert。
+- **保存并使用**（accent）：点击时校验必填（按钮不预禁用）→ 保存（API Key 写入 safeStorage）→ Toast“已保存并切换到 deepseek-chat”；失败就地 InlineAlert 并保留全部输入；校验与错误展示按 `MASTER.md` §8.4。
 - **填写顺序渐进**：先选供应商 → 填 Key → 选模型 → 测试 → 保存；未选供应商时 Key/模型字段禁用。
 
 ## 2. 模型管理
@@ -70,7 +70,7 @@
 
 ## 4. 通用
 
-- **外观**：主题 SegmentedControl：`跟随系统 / 浅色 / 深色`，即时生效并写入 `data-theme`；预览用两三行说明文字即可，不单独做主题预览卡片。
+- **外观**：主题 SegmentedControl：`跟随系统 / 浅色 / 深色`，即时生效并写入 `data-theme`；偏好持久化并设置主进程 `nativeTheme.themeSource`，跟随系统时监听 `nativeTheme` 更新（`MASTER.md` §2.5）；预览用两三行说明文字即可，不单独做主题预览卡片。
 - **快捷键**：只读列表（播放/暂停、跳转、搜索等），标注“macOS 用 ⌘，Windows 用 Ctrl”。
 - **数据与隐私**：说明本地数据位置（`打开数据目录` secondary sm）+ “音频与转写全部保存在本机；仅带发言人标签的转写文本会发送给你配置的大模型供应商用于生成纪要。”
 - **关于**：应用名 + 版本号 + 协议（MIT）+ 模型许可说明链接（离线打开本地文档或外链浏览器）。
@@ -80,7 +80,7 @@
 - 设置项保存均为显式保存或有 Toast 确认；失败就地报错并保留输入。
 - Combobox 遵循 `components.md` §3 的键盘规范；API Key 显隐切换按钮 `aria-pressed`。
 - 测试连接结果用 `role="status"` 播报（成功/失败文本）。
-- 表单标签全部可见；错误字段 `aria-invalid` + `aria-describedby`。
+- 表单标签全部可见；错误字段 `aria-invalid` + `aria-describedby`；≥2 个错误时在表单顶部显示可聚焦的 `ErrorSummary`，点击条目定位字段（`MASTER.md` §8.4）。
 - 下载进度 `role="progressbar"`；长任务在页面切换后仍保持（状态在 SQLite/主进程），重新进入模型管理继续显示。
 
 ## 动效
