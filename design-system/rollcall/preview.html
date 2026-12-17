@@ -1,0 +1,1083 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Rollcall 设计系统 · Preview</title>
+<link rel="stylesheet" href="tokens.css" />
+<style>
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--color-link); }
+  code, .mono { font-family: var(--font-mono); font-size: 12px; }
+
+  .topbar {
+    position: sticky; top: 0; z-index: var(--z-sticky);
+    display: flex; align-items: center; gap: 16px;
+    height: 56px; padding: 0 32px;
+    background: var(--color-background);
+    border-bottom: 1px solid var(--color-border-strong);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 16px; letter-spacing: -0.01em; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 9999px; background: var(--color-primary); }
+  .brand small { font-weight: 400; font-size: 12px; color: var(--color-muted-foreground); margin-left: 4px; }
+  .topnav { display: flex; gap: 4px; margin-left: 12px; flex-wrap: wrap; }
+  .topnav a {
+    padding: 4px 10px; border-radius: 6px; font-size: 13px;
+    color: var(--color-muted-foreground); text-decoration: none;
+  }
+  .topnav a:hover { background: var(--color-background-sunken); color: var(--color-foreground); }
+  .spacer { flex: 1; }
+  .theme-switch { display: inline-flex; padding: 2px; background: var(--color-background-sunken); border-radius: 8px; }
+  .theme-switch button {
+    border: 0; background: transparent; color: var(--color-muted-foreground);
+    font: inherit; font-size: 12px; font-weight: 500; padding: 4px 12px; border-radius: 6px; cursor: pointer;
+  }
+  .theme-switch button[aria-pressed="true"] { background: var(--color-surface); color: var(--color-foreground); box-shadow: var(--shadow-xs); }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 32px 96px; }
+  section { margin-top: 56px; scroll-margin-top: 72px; }
+  h1 { font-size: var(--text-display); line-height: var(--leading-display); font-weight: 600; margin: 0 0 8px; letter-spacing: -0.02em; }
+  h2 {
+    font-size: var(--text-h2); line-height: var(--leading-h2); font-weight: 600;
+    margin: 0 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--color-border-strong);
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  h2 .idx { font-family: var(--font-mono); font-size: 12px; color: var(--color-muted-foreground); font-weight: 400; }
+  h3 { font-size: var(--text-h3); line-height: var(--leading-h3); font-weight: 600; margin: 24px 0 10px; }
+  p { margin: 0 0 10px; }
+  .lead { font-size: 16px; color: var(--color-muted-foreground); max-width: 760px; margin-bottom: 20px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 500;
+    background: var(--color-background-sunken); color: var(--color-foreground-secondary);
+    border: 1px solid var(--color-border);
+  }
+  .chip-accent { background: var(--color-accent-soft); color: var(--color-accent-soft-foreground); border-color: transparent; }
+  .chip-red { background: var(--color-primary-soft); color: var(--color-primary-soft-foreground); border-color: transparent; }
+
+  /* Swatches */
+  .swatch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+  .swatch {
+    border: 1px solid var(--color-border); border-radius: 8px; overflow: hidden;
+    background: var(--color-surface);
+  }
+  .swatch-pair { display: flex; height: 52px; }
+  .swatch-pair span { flex: 1; display: block; }
+  .swatch-pair span:first-child { border-right: 1px solid var(--color-border); }
+  .swatch-meta { padding: 8px 10px 10px; }
+  .swatch-meta strong { display: block; font-size: 13px; font-weight: 600; }
+  .swatch-meta small { display: block; font-size: 11px; color: var(--color-muted-foreground); line-height: 1.6; }
+  .swatch-meta .mono { font-size: 11px; color: var(--color-foreground-secondary); }
+
+  /* Speaker chips */
+  .speakers { display: flex; flex-wrap: wrap; gap: 8px; }
+  .speaker-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 24px; padding: 0 10px; border-radius: 9999px;
+    font-size: 12px; font-weight: 500;
+  }
+  .speaker-chip i { width: 6px; height: 6px; border-radius: 9999px; display: inline-block; }
+
+  /* Type */
+  .type-row { display: grid; grid-template-columns: 210px 1fr; gap: 16px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--color-border); }
+  .type-row .spec { font-size: 12px; color: var(--color-muted-foreground); }
+  .type-row .spec .mono { display: block; }
+  .t-timer { font-size: var(--text-timer); line-height: var(--leading-timer); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .t-display { font-size: var(--text-display); line-height: var(--leading-display); font-weight: 600; }
+  .t-h1 { font-size: var(--text-h1); line-height: var(--leading-h1); font-weight: 600; }
+  .t-h2 { font-size: var(--text-h2); line-height: var(--leading-h2); font-weight: 600; }
+  .t-h3 { font-size: var(--text-h3); line-height: var(--leading-h3); font-weight: 600; }
+  .t-body-lg { font-size: var(--text-body-lg); line-height: var(--leading-body-lg); max-width: 760px; }
+  .t-sm { font-size: var(--text-sm); line-height: var(--leading-sm); color: var(--color-muted-foreground); }
+  .t-xs { font-size: var(--text-xs); line-height: var(--leading-xs); font-weight: 500; color: var(--color-muted-foreground); }
+
+  /* Buttons */
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 32px; padding: 0 12px; border-radius: 6px;
+    border: 1px solid transparent; font: inherit; font-size: 14px; font-weight: 500;
+    cursor: pointer; transition: background-color 120ms var(--ease-standard), border-color 120ms;
+    white-space: nowrap;
+  }
+  .btn:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; box-shadow: 0 0 0 4px var(--color-focus-shadow); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-accent { background: var(--color-accent); color: var(--color-on-accent); }
+  .btn-accent:hover { background: var(--color-accent-hover); }
+  .btn-record { background: var(--color-primary); color: var(--color-on-primary); }
+  .btn-record:hover { background: var(--color-primary-hover); }
+  .btn-secondary { background: transparent; color: var(--color-foreground); border-color: var(--color-border-control); }
+  .btn-secondary:hover { background: var(--color-background-sunken); }
+  .btn-ghost { background: transparent; color: var(--color-muted-foreground); }
+  .btn-ghost:hover { background: var(--color-background-sunken); color: var(--color-foreground); }
+  .btn-danger { background: var(--color-destructive); color: var(--color-on-destructive); }
+  .btn-danger:hover { background: var(--color-primary-hover); }
+  .btn-danger-ghost { background: transparent; color: var(--color-destructive-soft-foreground); }
+  .btn-danger-ghost:hover { background: var(--color-destructive-soft); }
+  .btn-sm { height: 28px; padding: 0 10px; font-size: 13px; }
+  .btn-lg { height: 40px; padding: 0 20px; border-radius: 8px; }
+  .btn-record-lg { height: 48px; padding: 0 24px; font-size: 16px; font-weight: 600; border-radius: 8px; }
+  .btn-icon { width: 32px; padding: 0; }
+  .dot-rec { width: 8px; height: 8px; border-radius: 9999px; background: currentColor; display: inline-block; }
+
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 20px; padding: 0 8px; border-radius: 9999px;
+    font-size: 12px; font-weight: 500; border: 1px solid transparent; white-space: nowrap;
+  }
+  .badge-neutral { background: var(--color-background-sunken); color: var(--color-muted-foreground); }
+  .badge-info { background: var(--color-accent-soft); color: var(--color-accent-soft-foreground); }
+  .badge-success { background: var(--color-success-soft); color: var(--color-success); border-color: var(--color-success-border); }
+  .badge-warning { background: var(--color-warning-soft); color: var(--color-warning); border-color: var(--color-warning-border); }
+  .badge-danger { background: var(--color-destructive-soft); color: var(--color-destructive-soft-foreground); }
+  .badge .g { width: 12px; height: 12px; display: inline-block; text-align: center; line-height: 12px; font-size: 10px; }
+
+  /* Stepper */
+  .stepper { display: flex; align-items: center; gap: 0; flex-wrap: wrap; }
+  .step { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-muted-foreground); }
+  .step b { width: 18px; height: 18px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; border: 1.5px solid currentColor; }
+  .step.done { color: var(--color-success); }
+  .step.done b { background: var(--color-success); border-color: var(--color-success); color: var(--color-surface); }
+  .step.run { color: var(--color-accent-soft-foreground); font-weight: 500; }
+  .step.fail { color: var(--color-destructive-soft-foreground); }
+  .step-line { width: 28px; height: 1px; background: var(--color-border-strong); margin: 0 8px; }
+  .step-line.done { background: var(--color-success); }
+
+  /* Mock cards */
+  .card {
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: 12px; padding: 20px;
+  }
+  .panel-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .panel-grid { grid-template-columns: 1fr; } .type-row { grid-template-columns: 1fr; gap: 4px; } }
+
+  /* Player */
+  .player {
+    display: flex; align-items: center; gap: 12px; height: 72px; padding: 0 20px;
+    background: var(--color-surface); border: 1px solid var(--color-border-strong); border-radius: 8px;
+  }
+  .play-btn {
+    width: 40px; height: 40px; border-radius: 9999px; border: 0; flex: none;
+    background: var(--color-accent); color: var(--color-on-accent);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .play-btn:hover { background: var(--color-accent-hover); }
+  .time { font-size: 12px; color: var(--color-muted-foreground); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .time.now { font-size: 13px; color: var(--color-foreground); }
+  .track { position: relative; flex: 1; height: 4px; border-radius: 9999px; background: var(--color-waveform-idle); min-width: 80px; }
+  .track .fill { position: absolute; inset: 0 auto 0 0; width: 34%; border-radius: inherit; background: var(--color-waveform-active); }
+  .track .knob { position: absolute; top: 50%; left: 34%; width: 12px; height: 12px; border-radius: 9999px; background: var(--color-accent); transform: translate(-50%, -50%); box-shadow: 0 0 0 3px var(--color-accent-soft); }
+  .speed { height: 28px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--color-border-control); background: var(--color-surface); color: var(--color-foreground); font: inherit; font-size: 12px; }
+
+  /* Transcript */
+  .transcript { display: flex; flex-direction: column; gap: 2px; }
+  .utt { display: grid; grid-template-columns: 3px 1fr; gap: 12px; padding: 10px 12px; border-radius: 8px; }
+  .utt:hover { background: var(--color-background-subtle); }
+  .utt.active { background: var(--color-accent-soft); }
+  .utt .bar { border-radius: 2px; background: var(--speaker-1-dot); }
+  .utt .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 2px; }
+  .utt .ts { font-size: 12px; font-weight: 500; color: var(--color-muted-foreground); font-variant-numeric: tabular-nums; cursor: pointer; }
+  .utt.active .ts { color: var(--color-accent-soft-foreground); }
+  .utt p { margin: 0; font-size: var(--text-body-lg); line-height: var(--leading-body-lg); max-width: 760px; }
+  .sp1 { background: var(--speaker-1-bg); color: var(--speaker-1-fg); }
+  .sp2 { background: var(--speaker-2-bg); color: var(--speaker-2-fg); }
+  .sp3 { background: var(--speaker-3-bg); color: var(--speaker-3-fg); }
+  .sp-unknown { background: var(--color-warning-soft); color: var(--color-warning); }
+  .utt .bar.s2 { background: var(--speaker-2-dot); }
+  .utt .bar.s3 { background: var(--speaker-3-dot); }
+
+  /* Recorder mock */
+  .rec-stage { text-align: center; padding: 28px 20px 24px; background: var(--color-background-subtle); border: 1px solid var(--color-border); border-radius: 12px; }
+  .rec-state { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--color-primary-soft-foreground); }
+  .rec-pulse { width: 10px; height: 10px; border-radius: 9999px; background: var(--color-primary); animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(1.15); } }
+  .rec-timer { font-size: 44px; line-height: 1.1; font-weight: 600; font-variant-numeric: tabular-nums; margin: 8px 0 4px; }
+  .rec-meta { font-size: 13px; color: var(--color-muted-foreground); }
+  .meter { display: flex; align-items: center; justify-content: center; gap: 3px; height: 64px; margin: 14px 0; }
+  .meter i { width: 3px; border-radius: 2px; background: var(--color-waveform-recording); display: block; }
+
+  /* Forms */
+  .field { margin-bottom: 16px; }
+  .field label { display: block; font-size: 13px; font-weight: 500; color: var(--color-foreground-secondary); margin-bottom: 6px; }
+  .input {
+    width: 100%; height: 32px; padding: 0 10px; border-radius: 6px;
+    border: 1px solid var(--color-border-control); background: var(--color-surface);
+    color: var(--color-foreground); font: inherit; font-size: 14px;
+  }
+  .input::placeholder { color: var(--color-placeholder); }
+  .input:focus-visible { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--color-focus-shadow); }
+  .input.error { border-color: var(--color-destructive); }
+  .help { font-size: 12px; color: var(--color-muted-foreground); margin-top: 4px; }
+  .err { font-size: 12px; color: var(--color-destructive-soft-foreground); margin-top: 4px; }
+  .check { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: var(--color-accent); margin: 0; }
+
+  /* Inline alert */
+  .alert { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 8px; font-size: 13px; border-left: 3px solid; }
+  .alert b { display: block; font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .alert-danger { background: var(--color-destructive-soft); color: var(--color-destructive-soft-foreground); border-color: var(--color-destructive); }
+  .alert-info { background: var(--color-accent-soft); color: var(--color-accent-soft-foreground); border-color: var(--color-accent); }
+  .alert-warning { background: var(--color-warning-soft); color: var(--color-warning); border-color: var(--color-warning); }
+
+  /* Empty */
+  .empty { text-align: center; padding: 36px 24px; border: 1px dashed var(--color-border-strong); border-radius: 12px; }
+  .empty .ico { font-size: 24px; color: var(--color-placeholder); }
+  .empty h4 { font-size: 18px; margin: 6px 0 6px; }
+  .empty p { font-size: 14px; color: var(--color-muted-foreground); max-width: 360px; margin: 0 auto 16px; }
+
+  /* Tokens table */
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--color-border); vertical-align: top; }
+  th { font-size: 12px; font-weight: 500; color: var(--color-muted-foreground); border-bottom-color: var(--color-border-strong); }
+  .bars { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+  .bar-chip { display: inline-flex; align-items: center; justify-content: center; background: var(--color-accent-soft); color: var(--color-accent-soft-foreground); font-size: 11px; border-radius: 4px; height: 24px; }
+  .radius-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .radius-box { width: 68px; height: 48px; background: var(--color-background-sunken); border: 1px solid var(--color-border-strong); display: flex; align-items: center; justify-content: center; font-size: 11px; color: var(--color-muted-foreground); }
+  /* ===== Motion lab ===== */
+  @keyframes rc-fade-up { from { opacity: 0; transform: translateY(var(--motion-distance-sm)); } to { opacity: 1; transform: none; } }
+  @keyframes rc-pop { from { opacity: 0; transform: scale(var(--motion-scale-pop)); } to { opacity: 1; transform: none; } }
+  @keyframes rc-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+  @keyframes rc-ripple { from { opacity: .35; transform: scale(1); } to { opacity: 0; transform: scale(1.6); } }
+  @keyframes rc-pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .4; transform: scale(1.15); } }
+  @keyframes rc-caret { 50% { opacity: 0; } }
+  @keyframes rc-spin { to { transform: rotate(360deg); } }
+
+  .motion-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .rm-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--color-muted-foreground); cursor: pointer; }
+  .rm-toggle input { accent-color: var(--color-accent); }
+  .motion-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  @media (max-width: 860px) { .motion-grid { grid-template-columns: 1fr; } }
+  .demo { background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; padding: 16px 18px; min-height: 196px; display: flex; flex-direction: column; gap: 10px; }
+  .demo.wide { grid-column: 1 / -1; min-height: 0; }
+  .demo h3 { margin: 0; font-size: 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .demo h3 small { font-weight: 400; font-size: 11px; color: var(--color-muted-foreground); font-family: var(--font-mono); }
+  .demo-stage { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 10px; min-height: 96px; }
+  .demo-stage.row { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .demo-foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .btn-tiny { height: 26px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
+  .btn-pop { transition: background-color 120ms var(--ease-standard), transform 160ms var(--ease-back-out), border-color 120ms var(--ease-standard); }
+  .btn-pop:active { transform: scale(.97) translateY(1px); transition-duration: 80ms; }
+  .btn-ripple { position: relative; }
+  .btn-ripple::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--color-primary); opacity: 0; pointer-events: none; }
+  .btn-ripple.rippling::after { animation: rc-ripple 600ms var(--ease-exit) forwards; }
+
+  .shimmer { position: relative; overflow: hidden; }
+  .shimmer::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .38), transparent); transform: translateX(-100%); animation: rc-shimmer 1400ms linear infinite; pointer-events: none; }
+  [data-theme="dark"] .shimmer::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .12), transparent); }
+
+  .demo-tabs { position: relative; display: flex; border-bottom: 1px solid var(--color-border-strong); }
+  .demo-tabs button { position: relative; height: 36px; padding: 0 14px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 500; color: var(--color-muted-foreground); cursor: pointer; transition: color 120ms var(--ease-standard); }
+  .demo-tabs button[aria-selected="true"] { color: var(--color-foreground); }
+  .demo-tabs button:focus-visible { outline: 2px solid var(--color-ring); outline-offset: -2px; border-radius: 4px; }
+  .demo-tab-ind { position: absolute; bottom: -1px; left: 0; height: 2px; width: 0; background: var(--color-accent); border-radius: 2px; transition: transform 240ms var(--ease-emphasized), width 240ms var(--ease-emphasized); }
+  .demo-panel { min-height: 40px; padding: 8px 2px; font-size: 13px; color: var(--color-muted-foreground); }
+  .demo-panel.slide-r { animation: panel-r 220ms var(--ease-enter) both; }
+  .demo-panel.slide-l { animation: panel-l 220ms var(--ease-enter) both; }
+  @keyframes panel-r { from { opacity: 0; transform: translateX(8px); } to { opacity: 1; transform: none; } }
+  @keyframes panel-l { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+
+  .demo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .demo-list li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; background: var(--color-background-subtle); border: 1px solid var(--color-border); font-size: 12px; }
+  .demo-list li.stagger-in { animation: rc-fade-up 260ms var(--ease-enter) both; animation-delay: calc(var(--i) * var(--duration-stagger-step)); }
+
+  .demo-overlay { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--color-overlay); display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 200ms var(--ease-standard); }
+  .demo-overlay.open { opacity: 1; }
+  .demo-overlay[hidden] { display: none; }
+  .demo-dialog { width: min(400px, 90vw); background: var(--color-surface-raised); border: 1px solid var(--color-border-strong); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 24px; opacity: 0; transform: translateY(8px) scale(.97); transition: transform 160ms var(--ease-exit), opacity 160ms var(--ease-exit); }
+  .demo-overlay.open .demo-dialog { opacity: 1; transform: none; transition: transform 280ms var(--ease-spring-soft), opacity 280ms var(--ease-spring-soft); }
+  .demo-dialog h3 { margin: 0 0 8px; font-size: 16px; }
+
+  .demo-toasts { position: fixed; right: 24px; bottom: 24px; z-index: var(--z-toast); display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
+  .demo-toast { pointer-events: auto; display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 8px; background: var(--color-surface-raised); border: 1px solid var(--color-border-strong); box-shadow: var(--shadow-md); font-size: 13px; opacity: 0; transform: translateX(16px); transition: opacity 160ms var(--ease-exit), transform 160ms var(--ease-exit); }
+  .demo-toast.show { opacity: 1; transform: none; transition: opacity 220ms var(--ease-back-out), transform 220ms var(--ease-back-out); }
+  .demo-toast i { width: 18px; height: 18px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-size: 11px; background: var(--color-success-soft); color: var(--color-success); }
+
+  .demo-stream { margin: 0; font-size: 14px; line-height: 1.8; min-height: 50px; }
+  .stream-caret { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -.15em; background: var(--color-accent); animation: rc-caret 1s steps(2) infinite; }
+  .stream-caret.off { display: none; }
+
+  .rec-state-dot { width: 10px; height: 10px; border-radius: 9999px; background: var(--color-primary); display: inline-block; flex: none; }
+  .recording .rec-state-dot { animation: rc-pulse 1600ms ease-in-out infinite; }
+  .demo-meter { display: flex; align-items: center; gap: 3px; height: 36px; }
+  .demo-meter i { width: 3px; border-radius: 2px; background: var(--color-waveform-recording); height: 8%; display: block; }
+
+  .progress-demo { height: 6px; border-radius: 9999px; background: var(--color-background-sunken); overflow: hidden; }
+  .progress-fill { height: 100%; width: 100%; border-radius: inherit; background: var(--color-accent); transform-origin: left center; transform: scaleX(0); transition: transform 320ms var(--ease-emphasized); }
+  .skeleton-row { display: flex; flex-direction: column; gap: 8px; }
+  .skel { height: 12px; border-radius: 6px; background: var(--color-background-sunken); display: block; }
+
+  .demo-utt { display: grid; grid-template-columns: 3px 1fr; gap: 10px; padding: 8px 10px; border-radius: 8px; transition: background-color 240ms var(--ease-standard); }
+  .demo-utt .bar { border-radius: 2px; background: var(--speaker-1-dot); transform-origin: top; transition: background-color 240ms var(--ease-standard); }
+  .demo-utt.idle .bar { background: var(--color-warning); }
+  .demo-utt.flash { background: var(--color-accent-soft); }
+  .demo-utt p { margin: 0; font-size: 14px; line-height: 1.8; }
+  .demo-chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border-radius: 9999px; border: 0; font: inherit; font-size: 12px; font-weight: 500; cursor: pointer; background: var(--color-warning-soft); color: var(--color-warning); }
+  .demo-chip i { width: 6px; height: 6px; border-radius: 9999px; background: currentColor; display: inline-block; }
+  .demo-chip.assigned { background: var(--speaker-1-bg); color: var(--speaker-1-fg); }
+  .demo-chip.pop { animation: chip-pop 200ms var(--ease-back-out); }
+  @keyframes chip-pop { from { transform: scale(.92); } to { transform: scale(1); } }
+
+  .ease-grid { display: grid; gap: 6px; }
+  .ease-lane { display: grid; grid-template-columns: 260px 1fr; align-items: center; gap: 12px; font-size: 12px; color: var(--color-muted-foreground); }
+  .ease-lane code { font-size: 11px; }
+  .ease-track { position: relative; height: 20px; border-radius: 9999px; background: var(--color-background-sunken); overflow: hidden; }
+  .ease-dot { position: absolute; top: 50%; left: 2px; width: 12px; height: 12px; border-radius: 9999px; background: var(--color-accent); transform: translate(0, -50%); }
+
+  /* 减少动效模拟：data-reduced-motion="true" 时按 MASTER §5.5 降级 */
+  [data-reduced-motion="true"] .motion-lab *,
+  [data-reduced-motion="true"] .demo-overlay,
+  [data-reduced-motion="true"] .demo-dialog,
+  [data-reduced-motion="true"] .demo-toast { animation: none !important; transition-duration: 120ms !important; }
+  [data-reduced-motion="true"] .demo-list li { opacity: 1 !important; transform: none !important; }
+  [data-reduced-motion="true"] .recording .rec-state-dot { animation: none !important; }
+  [data-reduced-motion="true"] .demo .shimmer::after { display: none; }
+  [data-reduced-motion="true"] .demo-overlay.open .demo-dialog { transform: none !important; }
+  [data-reduced-motion="true"] .demo-toast.show { transform: none !important; }
+  [data-reduced-motion="true"] .stream-caret { animation: none !important; opacity: 1 !important; }
+
+  footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--color-border-strong); font-size: 12px; color: var(--color-muted-foreground); }
+  @media (prefers-reduced-motion: reduce) { .rec-pulse { animation: none; } html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="brand-dot"></span>Rollcall <small>设计系统</small></div>
+  <nav class="topnav" aria-label="章节">
+    <a href="#color">颜色</a>
+    <a href="#speaker">说话人</a>
+    <a href="#type">字体</a>
+    <a href="#layout">空间</a>
+    <a href="#actions">按钮/状态</a>
+    <a href="#audio">转写与播放</a>
+    <a href="#forms">表单</a>
+    <a href="#motion">动效</a>
+  </nav>
+  <span class="spacer"></span>
+  <div class="theme-switch" role="group" aria-label="主题">
+    <button type="button" data-set-theme="light" aria-pressed="true">浅色</button>
+    <button type="button" data-set-theme="dark" aria-pressed="false">深色</button>
+  </div>
+</header>
+
+<main>
+  <h1>安静的录音室</h1>
+  <p class="lead">Rollcall 的界面由中性纸面和两个信号色构成：<strong>录制红</strong>只表示现场与危险，<strong>波形蓝</strong>只表示操作、回放与 AI。状态先于装饰，内容是主角，键盘可达，离线可用。</p>
+  <div class="chips">
+    <span class="chip">Voice Recorder &amp; Memo</span>
+    <span class="chip">Minimalism &amp; Swiss Style + AI-Native UI</span>
+    <span class="chip chip-red">录制红 #DC2626</span>
+    <span class="chip chip-accent">波形蓝 #2563EB</span>
+    <span class="chip">Plus Jakarta Sans + 系统中文字体</span>
+    <span class="chip">Density 7 · Motion 6 · Variance 3</span>
+  </div>
+
+  <!-- COLOR -->
+  <section id="color">
+    <h2><span class="idx">01</span>语义颜色（左：浅色 / 右：深色）</h2>
+    <div class="swatch-grid">
+      <div class="swatch"><div class="swatch-pair"><span style="background:#FFFFFF"></span><span style="background:#0B1120"></span></div><div class="swatch-meta"><strong>background</strong><small class="mono">--color-background</small><small>#FFFFFF / #0B1120</small></div></div>
+      <div class="swatch"><div class="swatch-pair"><span style="background:#F8FAFC"></span><span style="background:#0F172A"></span></div><div class="swatch-meta"><strong>background-subtle</strong><small class="mono">--color-background-subtle</small><small>#F8FAFC / #0F172A</small></div></div>
+      <div class="swatch"><div class="swatch-pair"><span style="background:#FFFFFF;border:1px solid #E2E8F0"></span><span style="background:#111A2C"></span></div><div class="swatch-meta"><strong>surface</strong><small class="mono">--color-surface</small><small>#FFFFFF / #111A2C</small></div></div>
+      <div class="swatch"><div class="swatch-pair"><span style="background:#0F172A"></span><span style="background:#F1F5F9"></span></div><div class="swatch-meta"><strong>foreground</strong><small class="mono">--color-foreground</small><small>#0F172A / #F1F5F9 · 17.8:1</small></div></div>
+      <div class="swatch"><div class="swatch-pair"><span style="background:#475569"></span><span style="background:#94A3B8"></span></div><div class="swatch-meta"><strong>muted-foreground</strong><small class="mono">--color-muted-foreground</small><small>#475569 / #94A3B8 · 7.6:1</small></div></div>
+      <div class="swatch"><div class="swatch-pair"><span style="background:#FAE4E4"></span><span style="background:#263248"></span></div><div class="swatch-meta"><strong>border</strong><small class="mono">--color-border</small><small>#FAE4E4 / #263248 · 装饰</small></div></div>
+      <div class="swatch"><div class="swatch-pair"><span style="background:#CBD5E1"></span><span style="background:#3B4B66"></span></div><div class="swatch-meta"><strong>border-strong</strong><small class="mono">--color-border-strong</small><small>#CBD5E1 / #3B4B66</small></div></div>
+      <div class="swatch"><div class="swatch-pair"><span style="background:#7C8BA1"></span><span style="background:#64748B"></span></div><div class="swatch-meta"><strong>border-control</strong><small class="mono">--color-border-control</small><small>#7C8BA1 / #64748B · ≥3:1</small></div></div>
+      <div class="swatch"><div class="swatch-pair"><span style="background:#DC2626"></span><span style="background:#DC2626"></span></div><div class="swatch-meta"><strong>primary / 录制红</strong><small class="mono">--color-primary</small><small>#DC2626 · 白字 4.83:1</small></div></div>
+      <div class="swatch"><div class="swatch-pair"><span style="background:#FEF2F2"></span><span style="background:#2E1418"></span></div><div class="swatch-meta"><strong>primary-soft</strong><small class="mono">--color-primary-soft</small><small>#FEF2F2 / #2E1418</small></div></div>
+      <div class="swatch"><div class="swatch-pair"><span style="background:#2563EB"></span><span style="background:#2563EB"></span></div><div class="swatch-meta"><strong>accent / 波形蓝</strong><small class="mono">--color-accent</small><small>#2563EB · 白字 5.17:1</small></div></div>
+      <div class="swatch"><div class="swatch-pair"><span style="background:#EFF6FF"></span><span style="background:#16233F"></span></div><div class="swatch-meta"><strong>accent-soft</strong><small class="mono">--color-accent-soft</small><small>#EFF6FF / #16233F</small></div></div>
+      <div class="swatch"><div class="swatch-pair"><span style="background:#F0FDF4"></span><span style="background:#0F2A1E"></span></div><div class="swatch-meta"><strong>success-soft</strong><small class="mono">--color-success-soft</small><small>字 #15803D / #86EFAC</small></div></div>
+      <div class="swatch"><div class="swatch-pair"><span style="background:#FFFBEB"></span><span style="background:#2B210B"></span></div><div class="swatch-meta"><strong>warning-soft</strong><small class="mono">--color-warning-soft</small><small>字 #B45309 / #FCD34D</small></div></div>
+    </div>
+  </section>
+
+  <!-- SPEAKERS -->
+  <section id="speaker">
+    <h2><span class="idx">02</span>说话人标签（8 色，Light / Dark 自动切换）</h2>
+    <p class="t-sm" style="margin-bottom:12px">姓名、岗位、首字缩写永远是主要标识；颜色只做辅助。8 色用尽后循环并保留数字后缀。</p>
+    <div class="speakers" id="speaker-chips"></div>
+  </section>
+
+  <!-- TYPE -->
+  <section id="type">
+    <h2><span class="idx">03</span>字体阶梯</h2>
+    <div class="type-row"><div class="spec">timer<span class="mono">--text-timer · 40/1.1/600</span></div><div class="t-timer">00:12:34</div></div>
+    <div class="type-row"><div class="spec">display<span class="mono">--text-display · 28/1.25/600</span></div><div class="t-display">还没有会议记录</div></div>
+    <div class="type-row"><div class="spec">h1<span class="mono">--text-h1 · 22/1.35/600</span></div><div class="t-h1">产品周会 - 2026-12-17 14:30</div></div>
+    <div class="type-row"><div class="spec">h2<span class="mono">--text-h2 · 18/1.4/600</span></div><div class="t-h2">议题与讨论要点</div></div>
+    <div class="type-row"><div class="spec">h3<span class="mono">--text-h3 · 16/1.45/600</span></div><div class="t-h3">会议基本信息</div></div>
+    <div class="type-row"><div class="spec">body<span class="mono">--text-body · 14/1.6/400</span></div><div>界面默认正文：时长 45 分 10 秒 · 4 位说话人 · 86 段发言</div></div>
+    <div class="type-row"><div class="spec">body-lg<span class="mono">--text-body-lg · 16/1.8/400</span></div><div class="t-body-lg">大家好，今天主要同步三件事：登录改版的进度、下周的灰度计划，以及需要产品侧确认的两个交互细节。</div></div>
+    <div class="type-row"><div class="spec">sm<span class="mono">--text-sm · 13/1.5/400</span></div><div class="t-sm">录音内容仅保存在本机，结束录音后自动开始转写与分析。</div></div>
+    <div class="type-row"><div class="spec">xs<span class="mono">--text-xs · 12/1.4/500</span></div><div class="t-xs">解析中 · 说话人分离　|　00:58　|　已编辑</div></div>
+  </section>
+
+  <!-- LAYOUT / SPACING -->
+  <section id="layout">
+    <h2><span class="idx">04</span>间距、圆角与控件高度</h2>
+    <h3>4px 基准间距</h3>
+    <div class="bars">
+      <span class="bar-chip" style="width:16px" title="4px"></span>
+      <span class="bar-chip" style="width:24px" title="8px">8</span>
+      <span class="bar-chip" style="width:32px" title="12px">12</span>
+      <span class="bar-chip" style="width:40px" title="16px">16</span>
+      <span class="bar-chip" style="width:48px" title="20px">20</span>
+      <span class="bar-chip" style="width:56px" title="24px">24</span>
+      <span class="bar-chip" style="width:72px" title="32px">32</span>
+      <span class="bar-chip" style="width:88px" title="40px">40</span>
+      <span class="bar-chip" style="width:104px" title="48px">48</span>
+    </div>
+    <h3>圆角</h3>
+    <div class="radius-row">
+      <div class="radius-box" style="border-radius:4px">xs 4</div>
+      <div class="radius-box" style="border-radius:6px">sm 6</div>
+      <div class="radius-box" style="border-radius:8px">md 8</div>
+      <div class="radius-box" style="border-radius:12px">lg 12</div>
+      <div class="radius-box" style="border-radius:16px">xl 16</div>
+      <div class="radius-box" style="border-radius:9999px">full</div>
+    </div>
+    <h3>布局尺寸</h3>
+    <table>
+      <thead><tr><th>区域</th><th>尺寸</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>窗口</td><td class="mono">1280×820 默认 · 最小 1024×700</td><td>桌面优先，不做移动端断点</td></tr>
+        <tr><td>标题栏 / 顶栏</td><td class="mono">40px / 56px</td><td>macOS 红绿灯左留 78px</td></tr>
+        <tr><td>侧边栏</td><td class="mono">224px</td><td>底部固定模型状态条</td></tr>
+        <tr><td>阅读列 / 审核栏</td><td class="mono">760px / 288px</td><td>会议详情 ≥1200px 显示右栏</td></tr>
+        <tr><td>控件高度</td><td class="mono">28 / 32 / 40 / 48</td><td>录音主按钮 48；播放键 40</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- BUTTONS / STATUS -->
+  <section id="actions">
+    <h2><span class="idx">05</span>按钮与状态</h2>
+    <h3>按钮变体</h3>
+    <div class="row">
+      <button class="btn btn-accent">保存并使用</button>
+      <button class="btn btn-record"><span class="dot-rec"></span>开始录音</button>
+      <button class="btn btn-secondary">测试连接</button>
+      <button class="btn btn-ghost">取消</button>
+      <button class="btn btn-danger">删除会议</button>
+      <button class="btn btn-danger-ghost">移除</button>
+      <button class="btn btn-secondary btn-icon" aria-label="更多操作">⋯</button>
+      <button class="btn btn-accent" disabled>已禁用</button>
+    </div>
+    <h3>尺寸</h3>
+    <div class="row">
+      <button class="btn btn-accent btn-sm">sm 28</button>
+      <button class="btn btn-accent">md 32</button>
+      <button class="btn btn-accent btn-lg">lg 40</button>
+      <button class="btn btn-record btn-record-lg"><span class="dot-rec"></span>开始录音</button>
+    </div>
+    <h3>任务状态徽标</h3>
+    <div class="row">
+      <span class="badge badge-neutral">待运行</span>
+      <span class="badge badge-info">排队中</span>
+      <span class="badge badge-info">◌ 解析中 · 转写</span>
+      <span class="badge badge-success">✓ 已完成</span>
+      <span class="badge badge-warning">! 未录入声纹</span>
+      <span class="badge badge-danger">✕ 解析失败</span>
+      <span class="badge badge-danger">● 录音中 12:34</span>
+    </div>
+    <h3>解析流水线（失败态，可从失败段重试）</h3>
+    <div class="stepper" style="margin-bottom:12px">
+      <span class="step done"><b>✓</b>转写 (ASR+VAD)</span>
+      <span class="step-line done"></span>
+      <span class="step fail"><b>!</b>说话人分离</span>
+      <span class="step-line"></span>
+      <span class="step"><b>3</b>声纹匹配</span>
+    </div>
+    <div class="alert alert-danger">
+      <span>✕</span>
+      <div><b>解析在“说话人分离”阶段失败</b>内存不足，已处理到第 18 / 42 个分块。<button class="btn btn-accent btn-sm" style="margin-left:8px">从该阶段重试</button></div>
+    </div>
+    <h3 style="margin-top:24px">提示条</h3>
+    <div style="display:grid;gap:10px">
+      <div class="alert alert-info"><span>i</span><div><b>录音仍在进行中</b>当前内容会在录音结束后继续更新。</div></div>
+      <div class="alert alert-warning"><span>!</span><div><b>本地模型尚未就绪</b>请先在设置中下载模型。 <a href="#actions">去下载</a></div></div>
+    </div>
+  </section>
+
+  <!-- AUDIO / TRANSCRIPT -->
+  <section id="audio">
+    <h2><span class="idx">06</span>播放器、转写与录音态</h2>
+    <h3>AudioPlayerBar（72px 常驻顶部）</h3>
+    <div class="player" style="margin-bottom:16px">
+      <button class="play-btn" aria-label="播放">▶</button>
+      <span class="time now">00:12</span>
+      <div class="track" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="2710" aria-valuenow="12" aria-valuetext="12 秒，共 45 分 10 秒" tabindex="0"><span class="fill"></span><span class="knob"></span></div>
+      <span class="time">45:10</span>
+      <select class="speed" aria-label="播放倍速"><option>1×</option><option>1.25×</option><option>1.5×</option><option>2×</option></select>
+    </div>
+
+    <h3>TranscriptList（当前播放段落高亮）</h3>
+    <div class="transcript">
+      <div class="utt active">
+        <span class="bar" aria-hidden="true"></span>
+        <div>
+          <div class="head"><span class="ts">00:12</span><span class="speaker-chip sp1"><i style="background:var(--speaker-1-dot)"></i>张三 · 产品经理</span></div>
+          <p>大家好，今天主要同步三件事：登录改版的进度、下周的灰度计划，以及需要产品侧确认的两个交互细节。</p>
+        </div>
+      </div>
+      <div class="utt">
+        <span class="bar s2" aria-hidden="true"></span>
+        <div>
+          <div class="head"><span class="ts">00:58</span><span class="speaker-chip sp2"><i style="background:var(--speaker-2-dot)"></i>李四 · 前端工程师</span><span class="badge badge-neutral" style="height:18px">已编辑</span></div>
+          <p>我这边先说下登录改版的进度，联调已经完成，周五可以进入灰度。</p>
+        </div>
+      </div>
+      <div class="utt">
+        <span class="bar s3" aria-hidden="true"></span>
+        <div>
+          <div class="head"><span class="ts">01:31</span><span class="speaker-chip sp-unknown"><i style="background:var(--color-warning)"></i>未知说话人 1 · 待指认</span></div>
+          <p>那我补充一下测试环境的情况，自动化用例还差两组没有跑完。</p>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:28px">RecordingConsole（录制态）</h3>
+    <div class="rec-stage" style="max-width:560px">
+      <div class="rec-state"><span class="rec-pulse" aria-hidden="true"></span>正在录音</div>
+      <div class="rec-timer">00:12:34</div>
+      <div class="rec-meta">产品组 · 5 位参会成员 · MacBook Pro 麦克风</div>
+      <div class="meter" id="meter" aria-hidden="true"></div>
+      <div class="t-xs" style="margin-bottom:14px">已保存 34 个分片 · 自动写入本地，异常退出可恢复</div>
+      <div class="row" style="justify-content:center">
+        <button class="btn btn-secondary btn-lg">⏸ 暂停</button>
+        <button class="btn btn-record btn-record-lg">■ 结束录音</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FORMS -->
+  <section id="forms">
+    <h2><span class="idx">07</span>表单与控件</h2>
+    <div class="panel-grid">
+      <div class="card">
+        <div class="field">
+          <label for="d-name">团队名称</label>
+          <input class="input" id="d-name" value="产品组" />
+          <div class="help">1–30 个字，将在录音与导出文件名中使用。</div>
+        </div>
+        <div class="field">
+          <label for="d-key">API Key</label>
+          <input class="input" id="d-key" type="password" placeholder="粘贴 API Key" value="sk-demo-1234567890" />
+          <div class="help">使用系统安全存储（safeStorage）加密保存，不写入日志。</div>
+        </div>
+        <div class="field">
+          <label for="d-err">模型名称</label>
+          <input class="input error" id="d-err" value="" placeholder="请选择模型" aria-invalid="true" aria-describedby="d-err-msg" />
+          <div class="err" id="d-err-msg">请选择或输入模型名称</div>
+        </div>
+        <div class="row" style="gap:16px">
+          <label class="check"><input type="checkbox" checked /> 包含转写全文附录</label>
+          <label class="check"><input type="checkbox" /> 仅导出纪要</label>
+        </div>
+      </div>
+      <div>
+        <div class="empty">
+          <div class="ico" aria-hidden="true">◉</div>
+          <h4>还没有会议记录</h4>
+          <p>开始第一场录音，结束时会自动转写并标出谁说了什么。</p>
+          <button class="btn btn-record">● 去录音</button>
+        </div>
+      </div>
+    </div>
+
+    <h3>会议行（MeetingRow）</h3>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="display:flex;align-items:center;gap:16px;padding:12px 16px;border-bottom:1px solid var(--color-border)">
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">产品周会 - 2026-12-17 14:30</div>
+          <div class="t-xs">产品组 · 2026-12-17 14:30</div>
+        </div>
+        <span class="time">45 分 10 秒</span>
+        <span class="badge badge-success">✓ 已完成</span>
+        <span class="badge badge-success">✓ 已完成</span>
+        <button class="btn btn-ghost btn-icon" aria-label="更多操作">⋯</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:16px;padding:12px 16px;background:var(--color-background-subtle)">
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">设计评审 - 2026-12-09 10:00</div>
+          <div class="t-xs">设计组 · 2026-12-09 10:00</div>
+        </div>
+        <span class="time">32 分 05 秒</span>
+        <span class="badge badge-danger">✕ 解析失败</span>
+        <button class="btn btn-accent btn-sm">重试</button>
+        <button class="btn btn-ghost btn-icon" aria-label="更多操作">⋯</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOTION -->
+  <section id="motion">
+    <div class="motion-head">
+      <h2 style="flex:1;margin-bottom:0;border-bottom:0;padding-bottom:0"><span class="idx">08</span>动效（Motion 6/10 · Standard）</h2>
+      <label class="rm-toggle"><input type="checkbox" id="rm-sim" /> 模拟“减少动效”</label>
+    </div>
+    <p class="t-sm" style="margin:4px 0 14px">反馈 / 空间 / 状态三类动效：按压回弹、弹性浮层、共享指示条、列表错峰（最多 6 项）、录制呼吸与流式微光。循环动效只出现在“进行中”的状态上；全部可按 MASTER §5.5 降级。</p>
+
+    <div class="motion-grid motion-lab">
+      <!-- 1. 微交互 -->
+      <div class="demo">
+        <h3>微交互 <small>hover 120ms · press 80ms · release 160ms back-out</small></h3>
+        <div class="demo-stage row">
+          <button class="btn btn-accent btn-pop">保存并使用</button>
+          <button class="btn btn-record btn-pop btn-ripple" id="demo-ripple-btn"><span class="dot-rec"></span>开始录音</button>
+          <button class="btn btn-secondary btn-pop">测试连接</button>
+        </div>
+        <div class="demo-foot"><span class="t-xs">悬停变色；按下 scale(.97) 下压；松开回弹。录音按钮叠加一次性波纹。</span></div>
+      </div>
+
+      <!-- 2. Tab 指示条 -->
+      <div class="demo">
+        <h3>Tab 指示条 <small>240ms emphasized · 面板 220ms 方向位移</small></h3>
+        <div class="demo-stage">
+          <div class="demo-tabs" role="tablist" aria-label="示例标签页">
+            <span class="demo-tab-ind" id="tab-ind" aria-hidden="true"></span>
+            <button type="button" role="tab" aria-selected="true" data-tab="0">转写全文</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="1">会议纪要</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="2">导出</button>
+          </div>
+          <div class="demo-panel" id="tab-panel">向右切换从 +8px 淡入，向左从 −8px；指示条单元素跨 Tab 滑动。</div>
+        </div>
+        <div class="demo-foot"><span class="t-xs">点击不同 Tab 观察指示条滑动与面板方向。</span></div>
+      </div>
+
+      <!-- 3. 列表错峰 -->
+      <div class="demo">
+        <h3>列表错峰入场 <small>260ms enter · 28ms/项 · ≤6 项 / 280ms</small></h3>
+        <div class="demo-stage">
+          <ul class="demo-list" id="stagger-list" aria-label="示例会议列表">
+            <li style="--i:0"><b>产品周会 - 12-17 14:30</b><span>45 分</span></li>
+            <li style="--i:1"><b>产品周会 - 12-10 14:30</b><span>1 小时 2 分</span></li>
+            <li style="--i:2"><b>设计评审 - 12-09 10:00</b><span>32 分</span></li>
+            <li style="--i:3"><b>技术方案评审 - 12-08 16:00</b><span>58 分</span></li>
+            <li style="--i:4"><b>运营同步 - 12-08 09:30</b><span>25 分</span></li>
+            <li style="--i:5"><b>复盘会 - 12-05 17:00</b><span>40 分</span></li>
+          </ul>
+        </div>
+        <div class="demo-foot"><button class="btn btn-secondary btn-tiny btn-pop" id="replay-stagger">重播</button><span class="t-xs">滚动、状态刷新与返回页面不重放。</span></div>
+      </div>
+
+      <!-- 4. Dialog -->
+      <div class="demo">
+        <h3>Dialog <small>280ms spring-soft · 退出 160ms</small></h3>
+        <div class="demo-stage row">
+          <button class="btn btn-danger-ghost btn-pop" id="open-demo-dialog">删除会议…</button>
+          <span class="t-xs">遮罩 200ms · 面板 translateY + scale(.97→1) 回弹</span>
+        </div>
+        <div class="demo-foot"><span class="t-xs">Esc / 点击遮罩 / 保留会议均可关闭，焦点归还触发按钮。</span></div>
+      </div>
+
+      <!-- 5. Toast -->
+      <div class="demo">
+        <h3>Toast <small>220ms back-out · 160ms exit</small></h3>
+        <div class="demo-stage row">
+          <button class="btn btn-secondary btn-pop" id="demo-toast-btn">触发 Toast</button>
+        </div>
+        <div class="demo-foot"><span class="t-xs">右下角滑入；悬停暂停 3 秒自动消失计时。</span></div>
+      </div>
+
+      <!-- 6. 流式输出 -->
+      <div class="demo">
+        <h3>流式输出 <small>光标 1s steps(2) · 微光 1400ms</small></h3>
+        <div class="demo-stage">
+          <div class="row" style="gap:8px"><span class="badge badge-neutral" id="stream-badge">未开始</span></div>
+          <p class="demo-stream"><span id="stream-body"></span><span class="stream-caret off" id="stream-caret" aria-hidden="true"></span></p>
+        </div>
+        <div class="demo-foot"><button class="btn btn-secondary btn-tiny btn-pop" id="stream-btn">开始生成</button><button class="btn btn-ghost btn-tiny btn-pop" id="stream-stop">停止</button><span class="t-xs">仅当用户位于底部才自动跟随滚动。</span></div>
+      </div>
+
+      <!-- 7. 录制状态 -->
+      <div class="demo" id="rec-demo">
+        <h3>录制状态 <small>呼吸 1600ms · 波纹 600ms · 电平 rAF 平滑</small></h3>
+        <div class="demo-stage">
+          <div class="row" style="justify-content:center;gap:14px">
+            <span class="rec-state-dot" aria-hidden="true"></span>
+            <span class="rec-timer" style="font-size:24px;margin:0" id="rec-demo-timer">00:12:34</span>
+            <div class="demo-meter" id="rec-demo-meter" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div class="demo-foot"><button class="btn btn-record btn-tiny btn-pop btn-ripple" id="rec-demo-btn"><span class="dot-rec"></span>开始录音</button><span class="t-xs" id="rec-demo-note">暂停/结束时呼吸与电平立即停止或收回。</span></div>
+      </div>
+
+      <!-- 8. 进度与骨架 -->
+      <div class="demo">
+        <h3>进度与骨架 <small>填充 320ms emphasized · 微光 1400ms</small></h3>
+        <div class="demo-stage">
+          <div class="progress-demo"><div class="progress-fill shimmer" id="demo-progress"></div></div>
+          <div class="skeleton-row" aria-hidden="true">
+            <span class="skel shimmer" style="width:58%"></span>
+            <span class="skel shimmer" style="width:84%"></span>
+            <span class="skel shimmer" style="width:40%"></span>
+          </div>
+        </div>
+        <div class="demo-foot"><button class="btn btn-secondary btn-tiny btn-pop" id="demo-progress-btn">重播进度</button><span class="t-xs" id="demo-progress-label">0%</span></div>
+      </div>
+
+      <!-- 9. 说话人指认 -->
+      <div class="demo">
+        <h3>说话人指认 <small>交叉淡入 240ms · Chip 200ms back-out · 行闪 800ms</small></h3>
+        <div class="demo-stage">
+          <div class="demo-utt idle" id="demo-utt">
+            <span class="bar" aria-hidden="true"></span>
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
+                <span style="font-size:12px;font-weight:500;color:var(--color-muted-foreground);font-variant-numeric:tabular-nums">01:31</span>
+                <button type="button" class="demo-chip" id="demo-chip"><i aria-hidden="true"></i><span id="demo-chip-name">未知说话人 1 · 待指认</span></button>
+              </div>
+              <p>那我补充一下测试环境的情况，自动化用例还差两组没有跑完。</p>
+            </div>
+          </div>
+        </div>
+        <div class="demo-foot"><button class="btn btn-secondary btn-tiny btn-pop" id="demo-assign">指认为 张三</button><span class="t-xs">状态不能只靠颜色：文字随指认一起更新。</span></div>
+      </div>
+
+      <!-- 10. 缓动对比 -->
+      <div class="demo wide">
+        <h3>缓动对比 <small>420ms · 同一距离 · 不同曲线</small></h3>
+        <div class="ease-grid" id="ease-grid">
+          <div class="ease-lane"><span>standard <code>cubic-bezier(.2,0,0,1)</code></span><div class="ease-track"><span class="ease-dot" data-ease="standard"></span></div></div>
+          <div class="ease-lane"><span>enter <code>cubic-bezier(0,0,.2,1)</code></span><div class="ease-track"><span class="ease-dot" data-ease="enter"></span></div></div>
+          <div class="ease-lane"><span>exit <code>cubic-bezier(.4,0,1,1)</code></span><div class="ease-track"><span class="ease-dot" data-ease="exit"></span></div></div>
+          <div class="ease-lane"><span>emphasized <code>cubic-bezier(.65,0,.35,1)</code></span><div class="ease-track"><span class="ease-dot" data-ease="emphasized"></span></div></div>
+          <div class="ease-lane"><span>back-out <code>cubic-bezier(.34,1.56,.64,1)</code></span><div class="ease-track"><span class="ease-dot" data-ease="back-out"></span></div></div>
+          <div class="ease-lane"><span>spring-soft <code>cubic-bezier(.22,1.2,.36,1)</code></span><div class="ease-track"><span class="ease-dot" data-ease="spring-soft"></span></div></div>
+        </div>
+        <div class="demo-foot"><button class="btn btn-secondary btn-tiny btn-pop" id="ease-replay">重播</button><span class="t-xs">overflow 会裁掉回弹越界部分；实际浮层需避免被父容器裁剪。</span></div>
+      </div>
+    </div>
+
+    <h3 style="margin-top:24px">动效时长与弹簧</h3>
+    <table>
+      <thead><tr><th>Token</th><th>值</th><th>场景</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">--duration-instant / fast</td><td class="mono">80 / 120ms</td><td>按压 scale · hover / focus 颜色</td></tr>
+        <tr><td class="mono">--duration-base / moderate</td><td class="mono">180 / 240ms</td><td>行高亮、徽标、Chip · Tab 指示条、气泡、Toast</td></tr>
+        <tr><td class="mono">--duration-slow / slower</td><td class="mono">320 / 420ms</td><td>Dialog、抽屉、进度填充 · 上限</td></tr>
+        <tr><td class="mono">--duration-stagger-step</td><td class="mono">28ms</td><td>列表入场错峰（最多 6 项，总延迟 ≤280ms）</td></tr>
+        <tr><td class="mono">--duration-cursor / shimmer / pulse / ripple</td><td class="mono">1000 / 1400 / 1600 / 600ms</td><td>流式光标 · 微光 · 录制呼吸 · 开始录音波纹</td></tr>
+        <tr><td class="mono">--spring-snappy / gentle / bouncy</td><td class="mono">420/32 · 260/28 · 520/22</td><td>气泡、Toast、Chip · Dialog、抽屉 · 勾选完成</td></tr>
+      </tbody>
+    </table>
+    <p class="t-sm" style="margin-top:12px">不做滚动揭示、视差、自动轮播；循环动画仅限“进行中”状态，窗口隐藏时暂停。减少动效降级矩阵与完整编排规则见 <a href="./MASTER.md">MASTER.md §5</a>，组件规格见 <a href="./components.md">components.md</a>。</p>
+  </section>
+
+  <footer>
+    Rollcall Design System · 2026-12-17 · 基于 ui-ux-pro-max v2.15.0 检索结果整理 · 令牌来源 <a href="./tokens.css">tokens.css</a> / <a href="./tokens.json">tokens.json</a>
+  </footer>
+</main>
+
+<div class="demo-overlay" id="demo-overlay" hidden>
+  <div class="demo-dialog" role="dialog" aria-modal="true" aria-labelledby="demo-dialog-title">
+    <h3 id="demo-dialog-title">删除会议《产品周会 - 12月17日》？</h3>
+    <p class="t-sm" style="margin:0">将同时删除该会议的录音、转写全文和会议纪要，且无法恢复。</p>
+    <div class="row" style="justify-content:flex-end;margin-top:16px">
+      <button class="btn btn-secondary btn-pop" id="close-demo-dialog">保留会议</button>
+      <button class="btn btn-danger btn-pop" id="confirm-demo-dialog">删除会议</button>
+    </div>
+  </div>
+</div>
+<div class="demo-toasts" id="demo-toasts" aria-live="polite" aria-atomic="false"></div>
+
+<script>
+  // 主题切换：写入 <html data-theme>
+  const buttons = document.querySelectorAll('[data-set-theme]');
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setTheme === theme)));
+  }
+  buttons.forEach(b => b.addEventListener('click', () => setTheme(b.dataset.setTheme)));
+
+  // 说话人 8 色标签
+  const names = ['blue', 'teal', 'violet', 'amber', 'rose', 'emerald', 'indigo', 'cyan'];
+  const people = ['张三 · 产品经理', '李四 · 前端工程师', '王五 · 设计师', '赵六 · 后端工程师', '钱七 · 测试工程师', '孙八 · 运营', '周九 · 算法工程师', '吴十 · 项目经理'];
+  const wrap = document.getElementById('speaker-chips');
+  names.forEach((n, i) => {
+    const c = document.createElement('span');
+    c.className = 'speaker-chip';
+    c.style.background = `var(--speaker-${i + 1}-bg)`;
+    c.style.color = `var(--speaker-${i + 1}-fg)`;
+    c.innerHTML = `<i style="background:var(--speaker-${i + 1}-dot)"></i>${people[i]} <span style="opacity:.65">· ${n}</span>`;
+    wrap.appendChild(c);
+  });
+
+  // 电平条（静态演示）
+  const meter = document.getElementById('meter');
+  const levels = [.18,.32,.55,.78,.95,.62,.4,.72,.9,.56,.3,.48,.82,.66,.42,.25,.58,.88,.7,.45,.3,.52,.76,.5,.28,.16];
+  levels.forEach(v => {
+    const bar = document.createElement('i');
+    bar.style.height = Math.max(8, Math.round(v * 64)) + 'px';
+    meter.appendChild(bar);
+  });
+
+  // ===== Motion lab =====
+  const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const isReduced = () => reduceMotionQuery.matches || document.documentElement.dataset.reducedMotion === 'true';
+  const rmSim = document.getElementById('rm-sim');
+  rmSim.addEventListener('change', () => {
+    if (rmSim.checked) document.documentElement.dataset.reducedMotion = 'true';
+    else delete document.documentElement.dataset.reducedMotion;
+  });
+
+  // 1. 一次性波纹
+  document.getElementById('demo-ripple-btn').addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    b.classList.remove('rippling'); void b.offsetWidth;
+    if (!isReduced()) b.classList.add('rippling');
+  });
+
+  // 2. Tab 指示条 + 方向感知面板
+  const tabButtons = Array.from(document.querySelectorAll('.demo-tabs [role="tab"]'));
+  const tabInd = document.getElementById('tab-ind');
+  const tabPanel = document.getElementById('tab-panel');
+  const tabCopy = [
+    '转写面板：逐段展示「[时间戳] 发言人（岗位）: 文本」，当前播放段 180ms 交叉淡入高亮。',
+    '纪要面板：流式生成时显示闪烁光标与 1400ms 微光徽标；新小节标题 160ms 淡入。',
+    '导出面板：勾选 .docx / .md 与是否包含转写附录，主按钮为「导出…」。'
+  ];
+  let activeTab = 0;
+  function positionTabInd(btn) {
+    tabInd.style.width = btn.offsetWidth + 'px';
+    tabInd.style.transform = `translateX(${btn.offsetLeft}px)`;
+  }
+  function selectTab(idx, animate) {
+    const prev = activeTab;
+    if (idx === prev) return;
+    activeTab = idx;
+    tabButtons.forEach((b, i) => b.setAttribute('aria-selected', String(i === idx)));
+    positionTabInd(tabButtons[idx]);
+    tabPanel.textContent = tabCopy[idx];
+    tabPanel.classList.remove('slide-r', 'slide-l');
+    if (animate && !isReduced()) {
+      void tabPanel.offsetWidth;
+      tabPanel.classList.add(idx > prev ? 'slide-r' : 'slide-l');
+    }
+  }
+  tabButtons.forEach((b, i) => b.addEventListener('click', () => selectTab(i, true)));
+  window.addEventListener('load', () => positionTabInd(tabButtons[activeTab]));
+  window.addEventListener('resize', () => positionTabInd(tabButtons[activeTab]));
+  positionTabInd(tabButtons[activeTab]);
+
+  // 3. 列表错峰入场
+  const staggerItems = Array.from(document.querySelectorAll('#stagger-list li'));
+  function playStagger() {
+    staggerItems.forEach(li => li.classList.remove('stagger-in'));
+    void staggerItems[0].offsetWidth;
+    staggerItems.forEach(li => li.classList.add('stagger-in'));
+  }
+  document.getElementById('replay-stagger').addEventListener('click', playStagger);
+  setTimeout(playStagger, 350);
+
+  // 4. Dialog
+  const overlay = document.getElementById('demo-overlay');
+  const openDialogBtn = document.getElementById('open-demo-dialog');
+  const closeDialogBtn = document.getElementById('close-demo-dialog');
+  const confirmDialogBtn = document.getElementById('confirm-demo-dialog');
+  let dialogHideTimer = null;
+  function openDialog() {
+    clearTimeout(dialogHideTimer);
+    overlay.hidden = false;
+    requestAnimationFrame(() => overlay.classList.add('open'));
+    closeDialogBtn.focus();
+  }
+  function closeDialog() {
+    overlay.classList.remove('open');
+    const finish = () => { overlay.hidden = true; openDialogBtn.focus(); };
+    if (isReduced()) finish(); else dialogHideTimer = setTimeout(finish, 170);
+  }
+  openDialogBtn.addEventListener('click', openDialog);
+  closeDialogBtn.addEventListener('click', closeDialog);
+  confirmDialogBtn.addEventListener('click', () => { closeDialog(); showToast('已删除《产品周会 - 12月17日》'); });
+  overlay.addEventListener('click', (e) => { if (e.target === overlay) closeDialog(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !overlay.hidden) closeDialog(); });
+
+  // 5. Toast（悬停暂停）
+  const toastHost = document.getElementById('demo-toasts');
+  function showToast(text) {
+    while (toastHost.children.length >= 2) toastHost.firstElementChild.remove();
+    const el = document.createElement('div');
+    el.className = 'demo-toast';
+    el.innerHTML = '<i aria-hidden="true">✓</i><span></span>';
+    el.querySelector('span').textContent = text;
+    toastHost.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('show'));
+    let timer = null;
+    const dismiss = () => {
+      el.classList.remove('show');
+      setTimeout(() => el.remove(), isReduced() ? 0 : 180);
+    };
+    const arm = (ms) => { clearTimeout(timer); timer = setTimeout(dismiss, ms); };
+    arm(3000);
+    el.addEventListener('mouseenter', () => clearTimeout(timer));
+    el.addEventListener('mouseleave', () => arm(1500));
+  }
+  document.getElementById('demo-toast-btn').addEventListener('click', () => showToast('已将 张三 的声纹加入声纹库'));
+
+  // 6. 流式输出
+  const streamBody = document.getElementById('stream-body');
+  const streamCaret = document.getElementById('stream-caret');
+  const streamBadge = document.getElementById('stream-badge');
+  const streamText = '一、会议基本信息\n本次产品周会于 12 月 17 日 14:30 召开，产品组 5 人参会。\n二、摘要\n1. 登录改版联调完成，周五进入灰度。\n2. 测试环境自动化用例还差两组，预计周三补齐。';
+  let streamTimer = null;
+  function stopStream(final) {
+    clearInterval(streamTimer); streamTimer = null;
+    streamCaret.classList.add('off');
+    streamBadge.className = 'badge ' + (final ? 'badge-success' : 'badge-neutral');
+    streamBadge.textContent = final ? '✓ 已生成 · deepseek-chat' : '已停止';
+  }
+  function startStream() {
+    clearInterval(streamTimer);
+    streamBody.textContent = '';
+    streamBadge.className = 'badge badge-info shimmer';
+    streamBadge.textContent = '◌ 生成中 · deepseek-chat';
+    streamCaret.classList.remove('off');
+    let i = 0;
+    const step = isReduced() ? 6 : 1;
+    streamTimer = setInterval(() => {
+      i += step;
+      streamBody.textContent = streamText.slice(0, i);
+      if (i >= streamText.length) stopStream(true);
+    }, 42);
+  }
+  document.getElementById('stream-btn').addEventListener('click', startStream);
+  document.getElementById('stream-stop').addEventListener('click', () => { if (streamTimer) stopStream(false); });
+
+  // 7. 录制状态（呼吸 + 电平 + 波纹 + 计时）
+  const recDemo = document.getElementById('rec-demo');
+  const recBtn = document.getElementById('rec-demo-btn');
+  const recTimerEl = document.getElementById('rec-demo-timer');
+  const recMeter = document.getElementById('rec-demo-meter');
+  const recBars = [];
+  const BAR_N = 22;
+  for (let i = 0; i < BAR_N; i++) {
+    const b = document.createElement('i');
+    b.style.transition = 'height 120ms linear';
+    recMeter.appendChild(b); recBars.push({ el: b, v: 0.08, target: 0.08, hold: 0 });
+  }
+  let recOn = false, recSeconds = 754, recTimer = null, recRaf = null, recLast = 0, recTick = 0;
+  function fmtClock(s) {
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+    return [h, m, sec].map(n => String(n).padStart(2, '0')).join(':');
+  }
+  function recLoop(ts) {
+    if (!recOn) return;
+    const dt = Math.min(64, ts - (recLast || ts)); recLast = ts;
+    if (!isReduced() || ts - recTick >= 250) {
+      recTick = ts;
+      for (const bar of recBars) {
+        if (Math.random() < 0.35) {
+          bar.target = Math.max(0.1, Math.min(1, 0.2 + Math.random() * 0.85));
+          bar.hold = 10; // ~10 帧峰值保持
+        } else if (bar.hold > 0) bar.hold--;
+        else bar.target = Math.max(0.08, bar.target * 0.86);
+        // attack 即时 / release 衰减
+        bar.v = bar.target > bar.v ? bar.target : bar.v + (bar.target - bar.v) * Math.min(1, dt / 140);
+        bar.el.style.height = Math.round(Math.max(8, bar.v * 100)) + '%';
+      }
+    }
+    recRaf = requestAnimationFrame(recLoop);
+  }
+  recBtn.addEventListener('click', () => {
+    recOn = !recOn;
+    if (recOn) {
+      recDemo.classList.add('recording');
+      recBtn.classList.remove('rippling'); void recBtn.offsetWidth;
+      if (!isReduced()) recBtn.classList.add('rippling');
+      recBtn.innerHTML = '<span class="dot-rec"></span>结束录音';
+      recTimer = setInterval(() => { recSeconds++; recTimerEl.textContent = fmtClock(recSeconds); }, 1000);
+      recLast = 0; recRaf = requestAnimationFrame(recLoop);
+    } else {
+      recDemo.classList.remove('recording');
+      recBtn.innerHTML = '<span class="dot-rec"></span>开始录音';
+      clearInterval(recTimer); cancelAnimationFrame(recRaf); recRaf = null;
+      recSeconds = 754; recTimerEl.textContent = fmtClock(recSeconds);
+      recBars.forEach(bar => { bar.v = bar.target = 0.08; bar.el.style.height = '8%'; });
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && recOn) { cancelAnimationFrame(recRaf); recRaf = null; }
+    else if (!document.hidden && recOn && !recRaf) { recLast = 0; recRaf = requestAnimationFrame(recLoop); }
+  });
+
+  // 8. 进度条重播
+  const demoProgress = document.getElementById('demo-progress');
+  const demoProgressLabel = document.getElementById('demo-progress-label');
+  let progressTimers = [];
+  function replayProgress() {
+    progressTimers.forEach(clearTimeout); progressTimers = [];
+    demoProgress.style.transition = 'none';
+    demoProgress.style.transform = 'scaleX(0)';
+    demoProgressLabel.textContent = '0%';
+    void demoProgress.offsetWidth;
+    demoProgress.style.transition = '';
+    const steps = [[400, 0.42], [1300, 0.68], [2200, 1]];
+    steps.forEach(([delay, val]) => {
+      progressTimers.push(setTimeout(() => {
+        demoProgress.style.transform = `scaleX(${val})`;
+        demoProgressLabel.textContent = Math.round(val * 100) + '%';
+      }, delay));
+    });
+  }
+  document.getElementById('demo-progress-btn').addEventListener('click', replayProgress);
+  setTimeout(replayProgress, 500);
+
+  // 9. 说话人指认
+  const demoUtt = document.getElementById('demo-utt');
+  const demoChip = document.getElementById('demo-chip');
+  const demoChipName = document.getElementById('demo-chip-name');
+  const demoAssign = document.getElementById('demo-assign');
+  let assigned = false;
+  demoAssign.addEventListener('click', () => {
+    assigned = !assigned;
+    demoChip.classList.remove('pop'); void demoChip.offsetWidth;
+    if (!isReduced()) demoChip.classList.add('pop');
+    if (assigned) {
+      demoChip.classList.remove('idle'); demoChip.classList.add('assigned');
+      demoChipName.textContent = '张三 · 产品经理';
+      demoUtt.classList.remove('idle'); demoUtt.classList.add('flash');
+      demoAssign.textContent = '改回 未知说话人';
+      setTimeout(() => demoUtt.classList.remove('flash'), isReduced() ? 0 : 800);
+    } else {
+      demoChip.classList.remove('assigned'); demoChip.classList.add('idle');
+      demoChipName.textContent = '未知说话人 1 · 待指认';
+      demoUtt.classList.add('idle'); demoUtt.classList.remove('flash');
+      demoAssign.textContent = '指认为 张三';
+    }
+  });
+
+  // 10. 缓动对比
+  const easeDots = Array.from(document.querySelectorAll('.ease-dot'));
+  function replayEasing() {
+    easeDots.forEach(dot => {
+      const track = dot.parentElement;
+      const max = Math.max(0, track.clientWidth - 14 - 4);
+      dot.style.transition = 'none';
+      dot.style.transform = 'translate(0px, -50%)';
+      void dot.offsetWidth;
+      if (isReduced()) { dot.style.transform = `translate(${max}px, -50%)`; return; }
+      dot.style.transition = `transform 420ms var(--ease-${dot.dataset.ease})`;
+      dot.style.transform = `translate(${max}px, -50%)`;
+    });
+  }
+  document.getElementById('ease-replay').addEventListener('click', replayEasing);
+  window.addEventListener('load', () => setTimeout(replayEasing, 400));
+</script>
+</body>
+</html>

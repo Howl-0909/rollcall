@@ -1,0 +1,375 @@
+/* ==========================================================================
+   Rollcall Design Tokens
+   生成基础：ui-ux-pro-max v2.15.0（Voice Recorder & Memo / Minimalism & Swiss
+   Style + AI-Native UI / Recording red + waveform blue / Plus Jakarta Sans）
+   人工整理：2026-12-17 · 见 MASTER.md 第 2–5 节的设计依据
+
+   用法：
+   - 应用启动时根据用户设置把 data-theme="light" | "dark" 写到 <html> 上
+     （设置为“跟随系统”时由 JS 解析后写入，不在 CSS 里重复媒体查询）。
+   - 组件只消费 --color-* / --space-* / --radius-* 等语义变量，禁止硬编码 hex。
+   - 对比度已逐对校验：文本 ≥ 4.5:1，控件边界 ≥ 3:1（见 MASTER.md §2.4）。
+   ========================================================================== */
+
+/* === 1. Primitives（原始色阶，不在组件中直接使用） ======================== */
+:root {
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
+  --slate-950: #020617;
+
+  --red-50: #fef2f2;
+  --red-100: #fee2e2;
+  --red-500: #ef4444;
+  --red-600: #dc2626;
+  --red-700: #b91c1c;
+  --red-800: #991b1b;
+
+  --blue-50: #eff6ff;
+  --blue-100: #dbeafe;
+  --blue-500: #3b82f6;
+  --blue-600: #2563eb;
+  --blue-700: #1d4ed8;
+  --blue-800: #1e40af;
+  --blue-300: #93c5fd;
+  --blue-400: #60a5fa;
+
+  --green-50: #f0fdf4;
+  --green-200: #bbf7d0;
+  --green-300: #86efac;
+  --green-700: #15803d;
+  --green-900: #0f2a1e;
+
+  --amber-50: #fffbeb;
+  --amber-200: #fde68a;
+  --amber-700: #b45309;
+  --amber-300: #fcd34d;
+  --amber-950: #2b210b;
+
+  --white: #ffffff;
+  --black: #000000;
+}
+
+/* === 2. Semantic Colors — Light（默认） ================================== */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* 画布与表面 */
+  --color-background: #ffffff;
+  --color-background-subtle: #f8fafc; /* 侧边栏、标题栏 */
+  --color-background-sunken: #f1f5f9; /* 输入槽、代码块、轨道 */
+  --color-surface: #ffffff;           /* 卡片 */
+  --color-surface-raised: #ffffff;    /* 弹层 / 浮层（靠阴影区分） */
+  --color-overlay: rgba(15, 23, 42, 0.48);
+
+  /* 文本 */
+  --color-foreground: #0f172a;          /* 17.85:1 on #fff */
+  --color-foreground-secondary: #334155; /* 10.35:1 */
+  --color-muted-foreground: #475569;     /* 7.58:1（次要说明、元信息） */
+  --color-placeholder: #64748b;          /* 4.76:1 */
+  --color-inverse-foreground: #f8fafc;
+
+  /* 描边 */
+  --color-border: #fae4e4;         /* 装饰性分隔 / 卡片发丝线（暖色） */
+  --color-border-strong: #cbd5e1;  /* 列表行分隔、hover 描边 */
+  --color-border-control: #7c8ba1; /* 表单控件边界 3.46:1 on #fff */
+
+  /* Primary = 录制红（录音 / 录制中 / 危险操作） */
+  --color-primary: #dc2626;
+  --color-on-primary: #ffffff;     /* 4.83:1 */
+  --color-primary-hover: #b91c1c;  /* 6.47:1 */
+  --color-primary-active: #991b1b;
+  --color-primary-soft: #fef2f2;
+  --color-primary-soft-foreground: #b91c1c; /* 5.91:1 on soft */
+
+  /* Secondary（品牌红，极少使用） */
+  --color-secondary: #ef4444;
+  --color-on-secondary: #000000;
+
+  /* Accent = 波形蓝（常规主操作 / 链接 / 选中 / 回放进度 / AI 流式） */
+  --color-accent: #2563eb;
+  --color-on-accent: #ffffff;      /* 5.17:1 */
+  --color-accent-hover: #1d4ed8;   /* 6.70:1 */
+  --color-accent-active: #1e40af;
+  --color-accent-soft: #eff6ff;
+  --color-accent-soft-foreground: #1d4ed8; /* 6.16:1 on soft */
+  --color-link: #1d4ed8;
+
+  /* 焦点环 */
+  --color-ring: #2563eb;
+  --color-focus-shadow: rgba(37, 99, 235, 0.32);
+
+  /* 状态 */
+  --color-success: #15803d;        /* 4.79:1 on soft */
+  --color-success-soft: #f0fdf4;
+  --color-success-border: #bbf7d0;
+
+  --color-warning: #b45309;        /* 4.84:1 on soft */
+  --color-warning-soft: #fffbeb;
+  --color-warning-border: #fde68a;
+
+  --color-destructive: #dc2626;    /* 与录制红同源，语义靠图标 + 文案区分 */
+  --color-on-destructive: #ffffff;
+  --color-destructive-soft: #fef2f2;
+  --color-destructive-soft-foreground: #b91c1c;
+
+  --color-info: #1d4ed8;
+  --color-info-soft: #eff6ff;
+
+  /* 波形 / 电平 */
+  --color-waveform-idle: #cbd5e1;
+  --color-waveform-active: #2563eb;
+  --color-waveform-recording: #dc2626;
+
+  /* 量表（新增的 8 色，不依赖色相也能通过姓名识别） */
+  --speaker-1-bg: #eff6ff; --speaker-1-fg: #1d4ed8; --speaker-1-dot: #2563eb;
+  --speaker-2-bg: #f0fdfa; --speaker-2-fg: #0f766e; --speaker-2-dot: #0d9488;
+  --speaker-3-bg: #f5f3ff; --speaker-3-fg: #6d28d9; --speaker-3-dot: #7c3aed;
+  --speaker-4-bg: #fffbeb; --speaker-4-fg: #b45309; --speaker-4-dot: #d97706;
+  --speaker-5-bg: #fff1f2; --speaker-5-fg: #be123c; --speaker-5-dot: #e11d48;
+  --speaker-6-bg: #ecfdf5; --speaker-6-fg: #047857; --speaker-6-dot: #059669;
+  --speaker-7-bg: #eef2ff; --speaker-7-fg: #4338ca; --speaker-7-dot: #4f46e5;
+  --speaker-8-bg: #ecfeff; --speaker-8-fg: #0e7490; --speaker-8-dot: #0891b2;
+}
+
+/* === 3. Semantic Colors — Dark =========================================== */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-background: #0b1120;
+  --color-background-subtle: #0f172a;
+  --color-background-sunken: #080d18;
+  --color-surface: #111a2c;
+  --color-surface-raised: #18233a;
+  --color-overlay: rgba(2, 6, 23, 0.64);
+
+  --color-foreground: #f1f5f9;          /* 17.19:1 on bg */
+  --color-foreground-secondary: #cbd5e1; /* 11.71:1 on surface */
+  --color-muted-foreground: #94a3b8;     /* 6.78:1 on surface */
+  --color-placeholder: #8a99ae;          /* 6.00:1 on surface */
+  --color-inverse-foreground: #0f172a;
+
+  --color-border: #263248;
+  --color-border-strong: #3b4b66;
+  --color-border-control: #64748b; /* 3.65:1 on surface */
+
+  --color-primary: #dc2626;
+  --color-on-primary: #ffffff;     /* 4.83:1 */
+  --color-primary-hover: #b91c1c;
+  --color-primary-active: #991b1b;
+  --color-primary-soft: #2e1418;
+  --color-primary-soft-foreground: #fca5a5; /* 9.00:1 on soft */
+
+  --color-secondary: #ef4444;
+  --color-on-secondary: #000000;
+
+  --color-accent: #2563eb;
+  --color-on-accent: #ffffff;
+  --color-accent-hover: #1d4ed8;
+  --color-accent-active: #1e40af;
+  --color-accent-soft: #16233f;
+  --color-accent-soft-foreground: #93c5fd; /* 8.65:1 on soft */
+  --color-link: #93c5fd;                   /* 10.44:1 on bg */
+
+  --color-ring: #60a5fa;
+  --color-focus-shadow: rgba(96, 165, 250, 0.4);
+
+  --color-success: #86efac;        /* 10.91:1 on soft */
+  --color-success-soft: #0f2a1e;
+  --color-success-border: #1e4d35;
+
+  --color-warning: #fcd34d;        /* 10.99:1 on soft */
+  --color-warning-soft: #2b210b;
+  --color-warning-border: #5a4310;
+
+  --color-destructive: #dc2626;
+  --color-on-destructive: #ffffff;
+  --color-destructive-soft: #2e1418;
+  --color-destructive-soft-foreground: #fca5a5;
+
+  --color-info: #93c5fd;
+  --color-info-soft: #16233f;
+
+  --color-waveform-idle: #3b4b66;
+  --color-waveform-active: #60a5fa;
+  --color-waveform-recording: #f87171;
+
+  --speaker-1-bg: #16233f; --speaker-1-fg: #93c5fd; --speaker-1-dot: #60a5fa;
+  --speaker-2-bg: #0e2a2a; --speaker-2-fg: #5eead4; --speaker-2-dot: #2dd4bf;
+  --speaker-3-bg: #241b3f; --speaker-3-fg: #c4b5fd; --speaker-3-dot: #a78bfa;
+  --speaker-4-bg: #2b210b; --speaker-4-fg: #fcd34d; --speaker-4-dot: #fbbf24;
+  --speaker-5-bg: #33141d; --speaker-5-fg: #fda4af; --speaker-5-dot: #fb7185;
+  --speaker-6-bg: #0f2a1e; --speaker-6-fg: #86efac; --speaker-6-dot: #34d399;
+  --speaker-7-bg: #1e1f4b; --speaker-7-fg: #a5b4fc; --speaker-7-dot: #818cf8;
+  --speaker-8-bg: #0d2830; --speaker-8-fg: #67e8f9; --speaker-8-dot: #22d3ee;
+}
+
+/* === 4. Typography ======================================================= */
+:root {
+  /* 拉丁与数字用 Plus Jakarta Sans（本地打包 woff2，不依赖网络）；
+     中文回退到系统字体：macOS PingFang SC / Windows Microsoft YaHei。
+     不引入 Google Fonts CDN —— 应用离线可用。 */
+  --font-sans: "Plus Jakarta Sans", "PingFang SC", "Microsoft YaHei UI",
+    "Microsoft YaHei", "Noto Sans SC", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-sans);
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, "Cascadia Mono",
+    Consolas, monospace;
+
+  --font-weight-regular: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  /* Type scale：字号 / 行高 / 字重 / 用途 */
+  --text-timer: 40px;         --leading-timer: 1.1;   /* 录音计时器，tabular-nums */
+  --text-display: 28px;       --leading-display: 1.25; /* 空状态 / 引导页大标题 */
+  --text-h1: 22px;            --leading-h1: 1.35;      /* 页面标题 */
+  --text-h2: 18px;            --leading-h2: 1.4;       /* 区块标题 */
+  --text-h3: 16px;            --leading-h3: 1.45;      /* 卡片 / 弹窗标题 */
+  --text-body: 14px;          --leading-body: 1.6;     /* 桌面端界面默认正文 */
+  --text-body-lg: 16px;       --leading-body-lg: 1.8;  /* 转写正文 / 纪要正文 */
+  --text-sm: 13px;            --leading-sm: 1.5;       /* 辅助说明 / 表单提示 */
+  --text-xs: 12px;            --leading-xs: 1.4;       /* 徽标 / 时间戳 / 表头 */
+}
+
+/* === 5. Spacing / Radius / Elevation ==================================== */
+:root {
+  --space-0: 0;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* 兼容 ui-ux-pro-max 语义别名 */
+  --space-xs: var(--space-1);
+  --space-sm: var(--space-2);
+  --space-md: var(--space-4);
+  --space-lg: var(--space-6);
+  --space-xl: var(--space-8);
+  --space-2xl: var(--space-12);
+  --space-3xl: var(--space-16);
+
+  --radius-xs: 4px;   /* 徽标、小标签 */
+  --radius-sm: 6px;   /* 按钮、输入框 */
+  --radius-md: 8px;   /* 卡片、列表项 */
+  --radius-lg: 12px;  /* 弹窗、浮层 */
+  --radius-xl: 16px;  /* 引导页大卡片 */
+  --radius-full: 9999px;
+
+  --border-width: 1px;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 6px 16px rgba(15, 23, 42, 0.1), 0 1px 3px rgba(15, 23, 42, 0.06);
+  --shadow-lg: 0 16px 40px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+[data-theme="dark"] {
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* === 6. Motion ===========================================================
+   Motion 6/10 · Standard：反馈 / 空间 / 状态三类动效，允许入场错峰、
+   弹性浮层、共享指示条；全部绑定用户操作或状态变化，循环动效仅用于
+   “进行中”状态。编排规则见 MASTER.md §5，降级矩阵见 §5.5。 */
+:root {
+  /* 时长 */
+  --duration-instant: 80ms;    /* 按压、按下反馈 */
+  --duration-fast: 120ms;      /* 颜色 / 透明度（hover、focus） */
+  --duration-base: 180ms;      /* 行高亮、徽标切换、图标交换 */
+  --duration-moderate: 240ms;  /* tab 指示条、气泡、小浮层 */
+  --duration-slow: 320ms;      /* 对话框、抽屉、进度填充 */
+  --duration-slower: 420ms;    /* 页面转场、大面板进入（上限） */
+  --duration-stagger-step: 28ms; /* 列表错峰步长（上限 6 项 / 280ms 总延迟） */
+  --duration-cursor: 1000ms;   /* 流式光标闪烁周期 */
+  --duration-shimmer: 1400ms;  /* 骨架 / 进度 / 思考态微光周期 */
+  --duration-pulse: 1600ms;    /* 录制指示点呼吸周期 */
+  --duration-ripple: 600ms;    /* 开始录音时的一次性波纹 */
+
+  /* 缓动曲线 */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);      /* 默认：颜色、位移 */
+  --ease-enter: cubic-bezier(0, 0, 0.2, 1);         /* 元素进入 */
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);          /* 元素退出（比进入快） */
+  --ease-emphasized: cubic-bezier(0.65, 0, 0.35, 1);/* 指示条、进度填充 */
+  --ease-back-out: cubic-bezier(0.34, 1.56, 0.64, 1); /* 轻回弹（≈ back.out(1.4)） */
+  --ease-spring-soft: cubic-bezier(0.22, 1.2, 0.36, 1); /* 更克制的回弹（≈ spring gentle） */
+  --ease-linear: linear;
+
+  /* 弹簧参数（供 JS 动画 / Web Animations / motion 使用；CSS 用上面近似曲线） */
+  --spring-snappy-stiffness: 420;  /* 气泡、Toast、Chip 弹出 */
+  --spring-snappy-damping: 32;
+  --spring-gentle-stiffness: 260;  /* 对话框、抽屉 */
+  --spring-gentle-damping: 28;
+  --spring-bouncy-stiffness: 520;  /* 勾选完成、徽标更新 */
+  --spring-bouncy-damping: 22;
+
+  /* 位移与缩放幅度 */
+  --motion-distance-xs: 4px;
+  --motion-distance-sm: 8px;
+  --motion-distance-md: 12px;
+  --motion-distance-lg: 20px;
+  --motion-distance-xl: 32px;
+  --motion-scale-press: 0.97;
+  --motion-scale-pop: 0.94;    /* 弹出层初始缩放 */
+  --motion-scale-chip: 0.92;   /* Chip 重新赋值时初始缩放 */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* 仅在 CSS 无法逐条降级时使用；完整降级矩阵见 MASTER.md §5.5 */
+  :root {
+    --duration-stagger-step: 0ms;
+    --duration-ripple: 0ms;
+  }
+}
+
+/* === 7. Layout =========================================================== */
+:root {
+  --layout-titlebar-h: 40px;          /* macOS 红绿灯左内边距 78px */
+  --layout-sidebar-w: 224px;
+  --layout-sidebar-collapsed-w: 64px;
+  --layout-topbar-h: 56px;
+  --layout-content-pad-x: 32px;
+  --layout-content-pad-y: 24px;
+  --layout-content-max: 1120px;
+  --layout-reading-max: 760px;        /* 转写 / 纪要阅读列宽 */
+  --layout-rail-w: 288px;             /* 会议详情右侧审核栏 */
+  --layout-player-h: 72px;
+  --layout-row-h: 64px;
+  --layout-control-h-sm: 28px;
+  --layout-control-h-md: 32px;
+  --layout-control-h-lg: 40px;
+  --window-min-width: 1024px;
+  --window-min-height: 700px;
+  --window-default-width: 1280px;
+  --window-default-height: 820px;
+}
+
+/* === 8. Z-index ========================================================== */
+:root {
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-dropdown: 30;
+  --z-overlay: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+  --z-tooltip: 80;
+}
