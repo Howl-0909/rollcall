@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Rollcall（点名）</title>
+    <script>
+      // 首帧前写入主题，避免浅色闪屏（后续由 Electron preload / 主进程 IPC 提供解析后的主题）
+      ;(function () {
+        try {
+          var appearance = localStorage.getItem('rollcall.appearance') || 'system'
+          var dark = window.matchMedia('(prefers-color-scheme: dark)').matches
+          document.documentElement.dataset.theme =
+            appearance === 'dark' || (appearance === 'system' && dark) ? 'dark' : 'light'
+          if (localStorage.getItem('rollcall.reducedMotion') === 'true') {
+            document.documentElement.dataset.reducedMotion = 'true'
+          }
+        } catch (e) {}
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
